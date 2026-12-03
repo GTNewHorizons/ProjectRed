@@ -138,6 +138,7 @@ class TileICWorkbench extends TileICMachine with NetWorldCircuit {
     case 2 => circuit.readDesc(in)
     case 3 => readPartStream(in)
     case 4 => readICStream(in)
+    case 6 => circuit.name = in.readString()
     case _ => super.read(in, key)
   }
 
@@ -153,6 +154,13 @@ class TileICWorkbench extends TileICMachine with NetWorldCircuit {
         if (circuit.readRedraw(in)) {
           markDirty()
           sendICDesc()
+        }
+      case 6 =>
+        if (circuit.readRename(in)) {
+          markDirty()
+          val out = writeStream(6)
+          out.writeString(circuit.name)
+          watchers.foreach(out.sendToPlayer)
         }
       case _ => super.readFromClient(in, key, player)
     }
@@ -199,6 +207,12 @@ class TileICWorkbench extends TileICMachine with NetWorldCircuit {
     val stream = writeStream(5)
     ic.writeDesc(stream)
     stream.sendToServer()
+  }
+
+  def sendRenameToServer(name: String) {
+    val out = writeStream(6)
+    out.writeString(name)
+    out.sendToServer()
   }
 
   override def getIC = circuit

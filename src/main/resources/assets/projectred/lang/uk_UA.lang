@@ -562,3 +562,4 @@ item.projectred.fabrication.icchip|0.name=Мікросхема
 item.projectred.fabrication.icchip|1.name=Мікросхема творчого режиму
 tile.projectred.integration.icblock|0.name=Верстак мікросхем
 tile.projectred.integration.icblock|1.name=Принтер мікросхем
+gui.projectred.integration.icblock|0.rename=перейменувати

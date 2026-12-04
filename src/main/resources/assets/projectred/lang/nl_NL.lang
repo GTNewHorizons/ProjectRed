@@ -432,6 +432,7 @@ item.projectred.integration.gate|27.name=ANDcel
 item.projectred.integration.gate|28.name=Gebundelde willekeurigheidgenerator
 item.projectred.integration.gate|29.name=Gebundelde omzetter
 item.projectred.integration.gate|30.name=Bundel signaal invoerpaneel
+gui.projectred.integration.icblock|0.rename=hernoemen
 
 
 itemGroup.trans=Project Red: Transmission

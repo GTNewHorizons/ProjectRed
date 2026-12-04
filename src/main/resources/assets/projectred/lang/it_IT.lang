@@ -435,6 +435,7 @@ item.projectred.integration.gate|27.name=Cella AND
 item.projectred.integration.gate|28.name=Bus Randomizzato
 item.projectred.integration.gate|29.name=Convertitore
 item.projectred.integration.gate|30.name=Pannello input multiplo
+gui.projectred.integration.icblock|0.rename=rinomina
 
 
 

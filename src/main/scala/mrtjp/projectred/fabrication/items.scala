@@ -216,9 +216,10 @@ object ItemRenderICBlueprint extends IItemRenderer {
 
   override def renderItem(t: ItemRenderType, stack: ItemStack, data: AnyRef*) {
     glDisable(GL_LIGHTING)
-    glDisable(GL_DEPTH_TEST)
 
+    // Write depth across the transparent edges of the vanilla map.
     overlayMapTexture()
+    glDisable(GL_DEPTH_TEST)
 
     if (ItemICBlueprint.hasICInside(stack)) {
       val ic = ItemICBlueprint.loadIC(stack)

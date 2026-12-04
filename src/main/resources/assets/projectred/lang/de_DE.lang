@@ -560,3 +560,4 @@ item.projectred.fabrication.icchip|0.name=IC-Chip
 item.projectred.fabrication.icchip|1.name=Kreativmodus-IC-Chip
 tile.projectred.integration.icblock|0.name=IC-Werkbank
 tile.projectred.integration.icblock|1.name=IC-Drucker
+gui.projectred.integration.icblock|0.rename=umbenennen

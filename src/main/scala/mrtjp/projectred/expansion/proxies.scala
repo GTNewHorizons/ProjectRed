@@ -28,7 +28,7 @@ class ExpansionProxy_server extends IProxy with IPartFactory2 {
   }
 
   def init() {
-    MultiPartRegistry.registerParts(this, Array("pr_solar"))
+    MultiPartRegistry.registerPartFactory(this, "pr_solar")
 
     // Parts
     itemSolar = new ItemSolarPanel
@@ -82,6 +82,8 @@ class ExpansionProxy_server extends IProxy with IPartFactory2 {
 
   override def createPart(name: String, nbt: NBTTagCompound) = createPart(name)
   override def createPart(name: String, packet: MCDataInput) = createPart(name)
+  override def createPartForClientPreview(name: String, nbt: NBTTagCompound) =
+    createPart(name)
 
   def createPart(name: String): TMultiPart = name match {
     case "pr_solar" => new SolarPanelPart

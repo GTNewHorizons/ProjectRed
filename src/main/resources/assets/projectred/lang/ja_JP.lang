@@ -561,3 +561,4 @@ item.projectred.fabrication.icchip|0.name=ICチップ
 item.projectred.fabrication.icchip|1.name=クリエイティブ用ICチップ
 tile.projectred.integration.icblock|0.name=IC作業台
 tile.projectred.integration.icblock|1.name=IC印刷機
+gui.projectred.integration.icblock|0.rename=名前を変更

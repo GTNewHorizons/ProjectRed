@@ -549,5 +549,6 @@ item.projectred.fabrication.icchip|0.name=Chip de IC
 item.projectred.fabrication.icchip|1.name=Chip de IC(Modo Criativo)
 tile.projectred.integration.icblock|0.name=Bancada de IC
 tile.projectred.integration.icblock|1.name=Impressora de IC
+gui.projectred.integration.icblock|0.rename=renomear
 
 # Localization File: Português Brasileiro (pt_BR) / Last Update: 22/07/2015 por NarigudoBR

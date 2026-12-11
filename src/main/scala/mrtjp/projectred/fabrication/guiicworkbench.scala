@@ -19,7 +19,7 @@ import mrtjp.core.world.WorldLib
 import mrtjp.projectred.core.libmc.{PRResources, TexturedPanNode}
 import mrtjp.projectred.fabrication.ICComponentStore._
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.Gui
+import net.minecraft.client.gui.{Gui, GuiTextField}
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.util.EnumChatFormatting
 import org.lwjgl.input.{Keyboard, Mouse}
@@ -628,6 +628,90 @@ class GuiICWorkbench(val tile: TileICWorkbench) extends NodeGui(330, 256) {
   var pref: PrefboardNode = null
   var toolSets = Seq[ICToolsetNode]()
 
+  private def canRenameBlueprint = tile.hasBP && tile.circuit.nonEmpty
+
+  private class RenameICNode extends TNode {
+    val size = Size(220, 54)
+    override def frame = Rect(position, size)
+    override def traceHit(absPoint: Point) = true
+
+    private var nameField: GuiTextField = _
+
+    override def onAddedToParent_Impl() {
+      nameField = new GuiTextField(
+        fontRenderer,
+        position.x + 8,
+        position.y + 8,
+        size.width - 16,
+        14
+      )
+      val currentName = tile.circuit.name
+      nameField.setMaxStringLength(
+        math.max(IntegratedCircuit.MaxNameLength, currentName.length)
+      )
+      nameField.setText(currentName)
+      nameField.setFocused(true)
+
+      val done = new MCButtonNode
+      done.position = Point(44, 30)
+      done.size = Size(64, 16)
+      done.text = I18n.format("gui.done")
+      done.clickDelegate = { () => confirmName() }
+      addChild(done)
+
+      val cancel = new MCButtonNode
+      cancel.position = Point(112, 30)
+      cancel.size = Size(64, 16)
+      cancel.text = I18n.format("gui.cancel")
+      cancel.clickDelegate = { () => removeFromParent() }
+      addChild(cancel)
+    }
+
+    private def confirmName() {
+      val name = nameField.getText
+      if (!canRenameBlueprint || name == tile.circuit.name) removeFromParent()
+      else if (IntegratedCircuit.isValidName(name)) {
+        tile.sendRenameToServer(name)
+        removeFromParent()
+      }
+    }
+
+    override def update_Impl() {
+      if (canRenameBlueprint) nameField.updateCursorCounter()
+      else removeFromParent()
+    }
+
+    override def mouseClicked_Impl(p: Point, button: Int, consumed: Boolean) = {
+      if (!consumed) {
+        nameField.mouseClicked(p.x, p.y, button)
+        nameField.setFocused(true)
+      }
+      true
+    }
+
+    override def keyPressed_Impl(c: Char, keycode: Int, consumed: Boolean) = {
+      if (!consumed) keycode match {
+        case Keyboard.KEY_ESCAPE => removeFromParent()
+        case Keyboard.KEY_RETURN | Keyboard.KEY_NUMPADENTER => confirmName()
+        case _ => nameField.textboxKeyTyped(c, keycode)
+      }
+      true
+    }
+
+    override def drawBack_Impl(mouse: Point, rframe: Float) {
+      GuiDraw.drawGradientRect(
+        0,
+        0,
+        parent.frame.width,
+        parent.frame.height,
+        -1072689136,
+        -804253680
+      )
+      GuiLib.drawGuiBox(position.x, position.y, size.width, size.height, 0)
+      nameField.drawTextBox()
+    }
+  }
+
   override def onAddedToParent_Impl() {
     val clip = new ClipNode
     clip.position = Point(7, 18)
@@ -739,6 +823,32 @@ class GuiICWorkbench(val tile: TileICWorkbench) extends NodeGui(330, 256) {
     splus.text = "+"
     splus.clickDelegate = { () => pref.incScale() }
     addChild(splus)
+
+    val rename = new MCButtonNode {
+      override def drawButton(mouseover: Boolean) {
+        val center = frame.midX
+        val scale =
+          math.min(1.0, (size.width - 4.0) / GuiDraw.getStringWidth(text))
+        GL11.glPushMatrix()
+        GL11.glTranslated(center, 0, 0)
+        GL11.glScaled(scale, 1, 1)
+        GL11.glTranslated(-center, 0, 0)
+        super.drawButton(mouseover)
+        GL11.glPopMatrix()
+      }
+    }
+    rename.position = Point(272, 117)
+    rename.size = Size(44, 12)
+    rename.text = I18n.format("gui.projectred.integration.icblock|0.rename")
+    rename.clickDelegate = { () =>
+      if (canRenameBlueprint) {
+        val dialog = new RenameICNode
+        dialog.position = Point(size / 2 - dialog.size / 2)
+        addChild(dialog)
+        dialog.pushZTo(5)
+      }
+    }
+    addChild(rename)
 
     val reqNew = new MCButtonNode
     reqNew.position = Point(272, 133)

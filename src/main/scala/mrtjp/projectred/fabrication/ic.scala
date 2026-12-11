@@ -14,6 +14,7 @@ import mrtjp.core.vec.{Point, Size}
 import mrtjp.projectred.ProjectRedCore.log
 import net.minecraft.item.ItemStack
 import net.minecraft.nbt.{NBTTagCompound, NBTTagList}
+import net.minecraft.util.ChatAllowedCharacters
 import net.minecraft.world.World
 import net.minecraftforge.fluids.FluidStack
 
@@ -125,6 +126,14 @@ trait NetWorldCircuit extends WorldCircuit {
         log.error("Circuit IC stream failed to be read")
     }
   }
+}
+
+object IntegratedCircuit {
+  private[fabrication] val MaxNameLength = 64
+
+  private[fabrication] def isValidName(name: String): Boolean =
+    name.length <= MaxNameLength && name.trim.nonEmpty &&
+      name.forall(ChatAllowedCharacters.isAllowedCharacter)
 }
 
 class IntegratedCircuit {
@@ -270,6 +279,21 @@ class IntegratedCircuit {
     clear()
     name = newName
     size = newSize
+    true
+  }
+
+  private[fabrication] def readRename(in: MCDataInput): Boolean = {
+    if (isEmpty) return false
+    val requestedName =
+      try in.readString()
+      catch {
+        case NonFatal(_) => return false
+      }
+    if (!IntegratedCircuit.isValidName(requestedName)) return false
+
+    val newName = requestedName.trim
+    if (name == newName) return false
+    name = newName
     true
   }
 

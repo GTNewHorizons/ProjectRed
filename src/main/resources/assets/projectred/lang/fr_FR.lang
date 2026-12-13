@@ -381,6 +381,7 @@ item.projectred.integration.gate|24.name=Croisement de câble avec inversion
 item.projectred.integration.gate|25.name=Croisement de câble avec tampon
 item.projectred.integration.gate|26.name=Comparateur
 item.projectred.integration.gate|27.name=Croisement de câble avec porte logique ET (AND)
+gui.projectred.integration.icblock|0.rename=renommer
 
 
 

@@ -360,16 +360,22 @@ class RenderCircuitGate extends GateRenderer[CircuitGatePart] {
     glEnable(GL_LIGHTING)
     glDisable(GL_BLEND)
 
-    // glass
+    // The glass must not occlude the label if the font renderer draws it later.
+    val depthWrite = glGetBoolean(GL_DEPTH_WRITEMASK)
     glEnable(GL_BLEND)
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
-    TextureUtils.bindAtlas(0)
-    val state = CCRenderState.instance
-    state.startDrawingInstance()
-    state.pullLightmapInstance()
-    state.setDynamicInstance()
-    housing.renderDynamic(t)
-    state.drawInstance()
-    glDisable(GL_BLEND)
+    glDepthMask(false)
+    try {
+      TextureUtils.bindAtlas(0)
+      val state = CCRenderState.instance
+      state.startDrawingInstance()
+      state.pullLightmapInstance()
+      state.setDynamicInstance()
+      housing.renderDynamic(t)
+      state.drawInstance()
+    } finally {
+      glDepthMask(depthWrite)
+      glDisable(GL_BLEND)
+    }
   }
 }

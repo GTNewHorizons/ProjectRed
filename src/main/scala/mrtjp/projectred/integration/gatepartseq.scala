@@ -454,7 +454,7 @@ class Sequencer(gate: SequentialGatePart)
   override def onTick(gate: SequentialGatePart) {
     if (!gate.world.isRemote) {
       val oldOut = gate.state >> 4
-      var out = 1 << gate.world.getWorldTime % (pointer_max * 4) / pointer_max
+      var out = 1 << gate.world.getWorldTime % (pointer_max * 4L) / pointer_max
       if (gate.shape == 1) out = flipMaskZ(out)
       if (oldOut != out) {
         gate.setState(out << 4)

@@ -22,6 +22,7 @@ import mrtjp.projectred.transportation.GuiChipConfigNeiHandler.{
 import net.minecraft.client.gui.inventory.GuiContainer
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.inventory.Slot
+import net.minecraft.nbt.NBTTagCompound
 import org.lwjgl.input.Keyboard
 import org.lwjgl.opengl.GL11
 
@@ -60,15 +61,18 @@ class ContainerChipConfig(player: EntityPlayer, var chip: RoutingChip)
   def saveChip() {
     if (player.worldObj.isRemote) {
       val stack = player.inventory.getCurrentItem
+      // The held chip can be gone or swapped by now
+      if (RoutingChipDefs.getForStack(stack) != chip.getChipType) return
       ItemRoutingChip.saveChipToItemStack(stack, chip)
       player.inventory.markDirty()
 
+      val settings = new NBTTagCompound
+      chip.save(settings)
       new PacketCustom(
         TransportationCPH.channel,
         TransportationCPH.gui_ChipNBTSet
       )
-        .writeByte(player.inventory.currentItem)
-        .writeItemStack(stack)
+        .writeNBTTagCompound(settings)
         .sendToServer()
     }
   }

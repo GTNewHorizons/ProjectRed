@@ -1,5 +1,8 @@
 package mrtjp.projectred.core.libmc
 
+import java.lang.ref.WeakReference
+import java.util.WeakHashMap
+
 import codechicken.lib.vec.{BlockCoord, Vector3}
 import codechicken.multipart.{TMultiPart, TileMultipart}
 import net.minecraft.block.Block
@@ -53,6 +56,26 @@ object PRLib {
   def getMultiPart(w: IBlockAccess, x: Int, y: Int, z: Int, part: Int) = {
     val t = getMultipartTile(w, x, y, z)
     if (t != null) t.partMap(part)
+    else null
+  }
+
+  // The part whose screen each player opened last, which is the one that screen
+  // changes
+  private val openedParts =
+    new WeakHashMap[EntityPlayer, WeakReference[TMultiPart]]
+
+  def setOpenedPart(player: EntityPlayer, part: TMultiPart) {
+    openedParts.put(player, new WeakReference(part))
+  }
+
+  def getOpenedPart(player: EntityPlayer): TMultiPart = {
+    val ref = openedParts.get(player)
+    val part = if (ref == null) null else ref.get
+    if (
+      part != null && part.tile != null
+      && player.getDistanceSq(part.x + 0.5, part.y + 0.5, part.z + 0.5) <= 64
+      && player.worldObj.getTileEntity(part.x, part.y, part.z) == part.tile
+    ) part
     else null
   }
 }

@@ -6,7 +6,6 @@ import codechicken.lib.packet.PacketCustom.{
   IServerPacketHandler
 }
 import mrtjp.core.item.{ItemKey, ItemKeyStack}
-import mrtjp.projectred.ProjectRedCore
 import mrtjp.projectred.core.libmc.PRLib
 import net.minecraft.client.Minecraft
 import net.minecraft.entity.player.EntityPlayerMP
@@ -85,9 +84,8 @@ object TransportationSPH extends TransportationPH with IServerPacketHandler {
       packet: PacketCustom,
       sender: EntityPlayerMP
   ) {
-    val bc = packet.readCoord()
     val action = packet.readByte()
-    val t = PRLib.getMultiPart(sender.worldObj, bc, 6)
+    val t = PRLib.getOpenedPart(sender)
     if (t.isInstanceOf[RoutedFirewallPipe]) {
       val p = t.asInstanceOf[RoutedFirewallPipe]
       action match {
@@ -116,8 +114,7 @@ object TransportationSPH extends TransportationPH with IServerPacketHandler {
       packet: PacketCustom,
       sender: EntityPlayerMP
   ) {
-    val bc = packet.readCoord
-    val t = PRLib.getMultiPart(sender.worldObj, bc, 6)
+    val t = PRLib.getOpenedPart(sender)
     if (t.isInstanceOf[IWorldRequester])
       sendRequestList(
         t.asInstanceOf[IWorldRequester],
@@ -131,8 +128,7 @@ object TransportationSPH extends TransportationPH with IServerPacketHandler {
       packet: PacketCustom,
       sender: EntityPlayerMP
   ) {
-    val bc = packet.readCoord
-    val t = PRLib.getMultiPart(sender.worldObj, bc, 6)
+    val t = PRLib.getOpenedPart(sender)
     if (t.isInstanceOf[IWorldRequester]) {
       val ident = packet.readString
       // do things
@@ -164,8 +160,7 @@ object TransportationSPH extends TransportationPH with IServerPacketHandler {
       packet: PacketCustom,
       sender: EntityPlayerMP
   ) {
-    val bc = packet.readCoord
-    val t = PRLib.getMultiPart(sender.worldObj, bc, 6)
+    val t = PRLib.getOpenedPart(sender)
     if (t.isInstanceOf[IWorldRequester]) {
       import mrtjp.projectred.transportation.RequestFlags._
       var opt = RequestFlags.ValueSet.newBuilder
@@ -209,25 +204,15 @@ object TransportationSPH extends TransportationPH with IServerPacketHandler {
   }
 
   private def setChipNBT(packet: PacketCustom, player: EntityPlayerMP) {
-    val slot = packet.readUByte()
-    val stack = packet.readItemStack()
-    val stackInSlot = player.inventory.getStackInSlot(slot);
-
-    if (
-      stackInSlot == null || !stackInSlot.getItem
-        .isInstanceOf[ItemRoutingChip] || !stack.getItem
-        .isInstanceOf[ItemRoutingChip]
-    ) {
-      player.playerNetServerHandler.kickPlayerFromServer(
-        player.getDisplayName + " tried to cheat with \"RedGive\"-Exploit!"
-      )
-      ProjectRedCore.log.error(
-        player.getDisplayName + " tried to cheat with \"RedGive\"-Exploit!"
-      )
-      return
+    val stack = player.getHeldItem
+    if (ItemRoutingChip.isValidChip(stack)) {
+      val chip = RoutingChipDefs.getForStack(stack).createChipset
+      try chip.load(packet.readNBTTagCompound())
+      catch {
+        case _: Exception => return // Not settings for this kind of chip
+      }
+      ItemRoutingChip.saveChipToItemStack(stack, chip)
+      player.inventory.markDirty()
     }
-
-    player.inventory.setInventorySlotContents(slot, stack)
-    player.inventory.markDirty()
   }
 }

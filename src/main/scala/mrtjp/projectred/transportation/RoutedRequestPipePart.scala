@@ -2,6 +2,7 @@ package mrtjp.projectred.transportation
 
 import codechicken.lib.packet.PacketCustom
 import mrtjp.core.item.ItemKey
+import mrtjp.projectred.core.libmc.PRLib
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.item.ItemStack
 import net.minecraft.util.MovingObjectPosition
@@ -34,6 +35,7 @@ class RoutedRequestPipePart extends AbstractNetPipe with TNetworkPipe {
 
   private def openGui(player: EntityPlayer) {
     if (world.isRemote) return
+    PRLib.setOpenedPart(player, this)
     val packet = new PacketCustom(
       TransportationSPH.channel,
       TransportationSPH.gui_Request_open

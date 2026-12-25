@@ -43,7 +43,7 @@ class TileFilteredImporter
   override def canInsertItem(slot: Int, item: ItemStack, s: Int) =
     (s & 6) != (side & 6)
   override def getAccessibleSlotsFromSide(s: Int) =
-    if ((s & 6) != (side & 6)) (0 to 9).toArray else Array.empty[Int]
+    if ((s & 6) != (side & 6)) (0 until size).toArray else Array.empty[Int]
 
   override def getExtractAmount = 64
 

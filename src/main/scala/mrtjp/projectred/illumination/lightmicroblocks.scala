@@ -55,7 +55,9 @@ object LightMicroblockLogic {
   def renderHalo(traitPart: AnyRef, pass: Int) {
     if (pass == 0) {
       val part = traitPart.asInstanceOf[Microblock]
-      val boxes = part match {
+      val colour = part.getIMaterial.asInstanceOf[LightMicroMaterial].meta - 16
+
+      part match {
         case h: HollowMicroblock =>
           val size = h.getHollowSize
           val d1 = 0.5 - size / 32d
@@ -65,24 +67,25 @@ object LightMicroblockLogic {
 
           val tr = sideRotations(part.shape & 0xf).at(center)
 
-          Seq(
-            new Cuboid6(0 - ex, 0 - ex, 0 - ex, 1 + ex, t + ex, d1 + ex),
-            new Cuboid6(0 - ex, 0 - ex, d2 - ex, 1 + ex, t + ex, 1 + ex),
-            new Cuboid6(0 - ex, 0 - ex, d1 + ex, d1 + ex, t + ex, d2 - ex),
-            new Cuboid6(d2 - ex, 0 - ex, d1 + ex, 1 + ex, t + ex, d2 - ex)
+          RenderHalo.addLight(
+            part.x,
+            part.y,
+            part.z,
+            colour,
+            new Cuboid6(-ex, -ex, -ex, 1 + ex, t + ex, 1 + ex).apply(tr),
+            new Cuboid6(d1 + ex, -1, d1 + ex, d2 - ex, 2, d2 - ex).apply(tr)
           )
-            .map(c => c.apply(tr))
         case _ =>
           val it = part.getCollisionBoxes.iterator()
-          val bb = Seq.newBuilder[Cuboid6]
-          while (it.hasNext) bb += it.next()
-          bb.result().map(_.copy.expand(0.025))
+          while (it.hasNext)
+            RenderHalo.addLight(
+              part.x,
+              part.y,
+              part.z,
+              colour,
+              it.next().copy.expand(0.025)
+            )
       }
-
-      val colour = part.getIMaterial.asInstanceOf[LightMicroMaterial].meta - 16
-
-      for (box <- boxes)
-        RenderHalo.addLight(part.x, part.y, part.z, colour, box)
     }
   }
 

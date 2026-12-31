@@ -14,7 +14,7 @@ import cpw.mods.fml.common.FMLCommonHandler
 import cpw.mods.fml.relauncher.{Side, SideOnly}
 import mrtjp.core.color.Colors
 import mrtjp.core.gui._
-import mrtjp.core.inventory.TInventory
+import mrtjp.core.inventory.{InvWrapper, TInventory}
 import mrtjp.core.item.{ItemEquality, ItemKey}
 import mrtjp.core.render.TCubeMapRender
 import mrtjp.core.vec.{Point, Size}
@@ -115,16 +115,23 @@ class TileProjectBench
 
     if ((0 until 9).exists(getStackInSlot(_) != null)) {
       for (i <- 0 until 9)
-        invCrafting.setInventorySlotContents(i, getStackInSlot(i))
+        setIngredient(i, getStackInSlot(i))
       matchAndSetRecipe()
     } else {
       val plan = getStackInSlot(27)
       if (plan != null && ItemPlan.hasRecipeInside(plan)) {
         val inputs = ItemPlan.loadPlanInputs(plan)
-        for (i <- 0 until 9) invCrafting.setInventorySlotContents(i, inputs(i))
+        for (i <- 0 until 9) setIngredient(i, inputs(i))
         matchAndSetRecipe()
         if (currentRecipe != null) isPlanRecipe = true
       }
+    }
+
+    // A craft uses one item per slot
+    def setIngredient(i: Int, stack: ItemStack) {
+      val single = if (stack != null) stack.copy else null
+      if (single != null) single.stackSize = 1
+      invCrafting.setInventorySlotContents(i, single)
     }
 
     def matchAndSetRecipe() {
@@ -206,7 +213,7 @@ class SlotProjectCrafting(
         tile.currentRecipe,
         tile.currentInputs,
         storage
-      )
+      ) != null
     }
 
     // copied from super for obfuscation bug
@@ -216,80 +223,123 @@ class SlotProjectCrafting(
   override def onPickupFromSlot(player: EntityPlayer, stack: ItemStack) {
     onCrafting(stack)
 
-    val storage = ((9 until 27) ++ (0 until 9)).map { i =>
+    val slots = (9 until 27) ++ (0 until 9)
+    val storage = slots.map { i =>
       val s = tile.getStackInSlot(i)
       if (s != null) s.copy else null
     }.toArray
 
-    if (
-      searchFor(
-        player.worldObj,
-        tile.currentRecipe,
-        tile.currentInputs,
-        storage
-      )
-    ) {
-      val orderedStorage = storage.drop(18) ++ storage.take(18)
-      for (i <- orderedStorage.indices) {
-        val stack = orderedStorage(i)
-        if (stack == null || stack.stackSize <= 0)
-          tile.setInventorySlotContents(i, null)
-        else tile.setInventorySlotContents(i, stack)
+    val used = searchFor(
+      player.worldObj,
+      tile.currentRecipe,
+      tile.currentInputs,
+      storage
+    )
+    if (used != null) {
+      for ((slot, stack) <- slots.zip(storage))
+        tile.setInventorySlotContents(
+          slot,
+          if (stack == null || stack.stackSize <= 0) null else stack
+        )
+
+      // One of each ingredient used
+      val grid = new InventoryCrafting(new NodeContainer, 3, 3)
+      for (i <- 0 until 9 if used(i) != null)
+        grid.setInventorySlotContents(i, used(i)._2.copy)
+      FMLCommonHandler.instance().firePlayerCraftingEvent(player, stack, grid)
+
+      for (i <- 0 until 9) {
+        val slot = if (used(i) != null) slots(used(i)._1) else -1
+        val left = grid.getStackInSlot(i)
+        if (left != null) {
+          left.stackSize -= 1
+          if (left.stackSize > 0) returnStack(player, slot, left)
+        } else if (
+          slot != -1 && used(i)._2.getItem.hasContainerItem(used(i)._2)
+        )
+          tile.setInventorySlotContents(slot, null) // no container to leave
       }
     }
-
-    val invCrafting = new InventoryCrafting(new NodeContainer, 3, 3)
-    for (i <- 0 until 9)
-      invCrafting.setInventorySlotContents(i, tile.currentInputs(i))
-    FMLCommonHandler
-      .instance()
-      .firePlayerCraftingEvent(player, stack, invCrafting)
 
     tile.updateRecipe()
   }
 
+  /** Puts back what is left of an ingredient, in its own slot if possible. */
+  private def returnStack(player: EntityPlayer, slot: Int, left: ItemStack) {
+    val stack = if (slot != -1) tile.getStackInSlot(slot) else null
+    if (slot != -1 && stack == null) tile.setInventorySlotContents(slot, left)
+    else if (
+      stack != null && InvWrapper.areItemsStackable(stack, left) &&
+      stack.stackSize + left.stackSize <= stack.getMaxStackSize
+    ) {
+      stack.stackSize += left.stackSize
+      tile.markDirty()
+    } else if (!player.inventory.addItemStackToInventory(left))
+      player.dropPlayerItemWithRandomChoice(left, false)
+  }
+
+  /** Takes the inputs out of storage. Returns the storage index and the single
+    * item used for each input, or null if the recipe can't be crafted with what
+    * is there.
+    */
   def searchFor(
       world: World,
       recipe: IRecipe,
       inputs: Array[ItemStack],
       storage: Array[ItemStack]
-  ): Boolean = {
+  ): Array[(Int, ItemStack)] = {
     i = 0
+    val used = new Array[(Int, ItemStack)](9)
     val invCrafting = new InventoryCrafting(new NodeContainer, 3, 3)
-    for (i <- 0 until 9) {
-      val item = inputs(i)
-      if (item != null) {
-        if (!eatResource(recipe, item, storage)) return false
-        invCrafting.setInventorySlotContents(i, item)
+    for (i <- 0 until 9) invCrafting.setInventorySlotContents(i, inputs(i))
+
+    for (slot <- 0 until 9 if inputs(slot) != null) {
+      // Swaps the item into the recipe, which has to match with it
+      def fits(stack: ItemStack) = {
+        invCrafting.setInventorySlotContents(slot, stack)
+        recipe.matches(invCrafting, world)
       }
+      def sameTag(stack: ItemStack) =
+        ItemStack.areItemStackTagsEqual(stack, inputs(slot))
+
+      used(slot) =
+        eatResource(recipe, inputs(slot), storage, s => sameTag(s) && fits(s))
+      if (used(slot) == null)
+        used(slot) = eatResource(recipe, inputs(slot), storage, fits)
+      if (used(slot) == null) return null
     }
-    recipe.matches(invCrafting, world)
+    used
   }
 
   private var i = 0
   private def eatResource(
       recipe: IRecipe,
       stack1: ItemStack,
-      storage: Array[ItemStack]
-  ): Boolean = {
+      storage: Array[ItemStack],
+      fits: ItemStack => Boolean
+  ): (Int, ItemStack) = {
     def increment() = { i = (i + 1) % storage.length; i }
     if (i < 18) i = 0 else increment()
     val start = i
     do {
       val stack2 = storage(i)
-      if (stack2 != null && ingredientMatch(recipe, stack1, stack2)) {
+      val single = if (stack2 != null) stack2.copy else null
+      if (single != null) single.stackSize = 1
+      if (
+        stack2 != null && stack2.stackSize >= 1 &&
+        ingredientMatch(recipe, stack1, stack2) && fits(single)
+      ) {
         if (stack2.getItem.hasContainerItem(stack2)) {
           val cStack = stack2.getItem.getContainerItem(stack2)
           storage(i) =
             if (cStack.getItemDamage < cStack.getMaxDamage) cStack else null
-          return true
-        } else if (stack2.stackSize >= 1) {
-          stack2.stackSize -= 1
-          return true
+          return (i, single)
         }
+        stack2.stackSize -= 1
+        return (i, single)
       }
     } while (increment() != start)
-    false
+    null
   }
 
   private def ingredientMatch(
@@ -355,10 +405,17 @@ class ContainerProjectBench(player: EntityPlayer, tile: TileProjectBench)
   }
 
   override def transferStackInSlot(player: EntityPlayer, i: Int): ItemStack = {
-    if (i == 28 && !getSlot(28).canTakeStack(player))
-      null
-    else
-      super.transferStackInSlot(player, i)
+    if (i != 28) super.transferStackInSlot(player, i)
+    else if (!getSlot(28).canTakeStack(player)) null
+    else {
+      def contents =
+        (0 until 27).map(s => ItemStack.copyItemStack(tile.getStackInSlot(s)))
+      val before = contents
+      val stack = super.transferStackInSlot(player, i)
+      // Crafting again would do the same, so don't ask for a retry
+      if (contents.corresponds(before)(ItemStack.areItemStacksEqual)) null
+      else stack
+    }
   }
 
   override def doMerge(stack: ItemStack, from: Int): Boolean = {

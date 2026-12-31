@@ -46,12 +46,12 @@ object IntegrationSPH extends IntegrationPH with IServerPacketHandler {
       sender: EntityPlayerMP,
       handler: INetHandlerPlayServer
   ) = packet.getType match {
-    case 1 => incrTimer(sender.worldObj, packet)
-    case 2 => incCounter(sender.worldObj, packet)
+    case 1 => incrTimer(sender, packet)
+    case 2 => incCounter(sender, packet)
   }
 
-  private def incCounter(world: World, packet: PacketCustom) {
-    readPartIndex(world, packet) match {
+  private def incCounter(sender: EntityPlayerMP, packet: PacketCustom) {
+    PRLib.getOpenedPart(sender) match {
       case gate: GatePart if gate.getLogic.isInstanceOf[ICounterGuiLogic] =>
         val t = gate.getLogic[ICounterGuiLogic]
         val actionID = packet.readByte()
@@ -65,8 +65,8 @@ object IntegrationSPH extends IntegrationPH with IServerPacketHandler {
     }
   }
 
-  private def incrTimer(world: World, packet: PacketCustom) {
-    readPartIndex(world, packet) match {
+  private def incrTimer(sender: EntityPlayerMP, packet: PacketCustom) {
+    PRLib.getOpenedPart(sender) match {
       case gate: GatePart if gate.getLogic.isInstanceOf[ITimerGuiLogic] =>
         val t = gate.getLogic[ITimerGuiLogic]
         t.setTimerMax(gate, t.getTimerMax + packet.readShort())

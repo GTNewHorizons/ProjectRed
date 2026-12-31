@@ -10,6 +10,7 @@ import codechicken.lib.packet.PacketCustom
 import cpw.mods.fml.relauncher.{Side, SideOnly}
 import mrtjp.core.gui.{GuiLib, MCButtonNode, NodeGui, TGuiBuilder}
 import mrtjp.core.vec.{Point, Size}
+import mrtjp.projectred.core.libmc.PRLib
 import net.minecraft.client.Minecraft
 import net.minecraft.client.resources.I18n
 import net.minecraft.entity.player.EntityPlayer
@@ -32,7 +33,6 @@ class GuiTimer(part: GatePart) extends NodeGui(256, 55) {
       b.text = text
       b.clickDelegate = { () =>
         val packet = new PacketCustom(IntegrationCPH.channel, 1)
-        IntegrationCPH.writePartIndex(packet, part)
         packet.writeShort(delta)
         packet.sendToServer()
       }
@@ -62,6 +62,7 @@ object GuiTimer extends TGuiBuilder {
   override def getID = IntegrationProxy.timerGui
 
   def open(player: EntityPlayer, gate: GatePart) {
+    PRLib.setOpenedPart(player, gate)
     open(player, null, IntegrationCPH.writePartIndex(_, gate))
   }
 
@@ -87,7 +88,6 @@ class GuiCounter(part: GatePart) extends NodeGui(256, 145) {
       b.text = (if (delta < 0) "" else "+") + delta
       b.clickDelegate = { () =>
         val packet = new PacketCustom(IntegrationCPH.channel, 2)
-        IntegrationCPH.writePartIndex(packet, part)
         packet.writeByte(id)
         packet.writeShort(delta)
         packet.sendToServer()
@@ -160,6 +160,7 @@ object GuiCounter extends TGuiBuilder {
   override def getID = IntegrationProxy.counterGui
 
   def open(player: EntityPlayer, gate: GatePart) {
+    PRLib.setOpenedPart(player, gate)
     open(player, null, IntegrationCPH.writePartIndex(_, gate))
   }
 

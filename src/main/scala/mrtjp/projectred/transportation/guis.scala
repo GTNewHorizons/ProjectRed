@@ -3,7 +3,6 @@ package mrtjp.projectred.transportation
 import codechicken.lib.data.MCDataInput
 import codechicken.lib.gui.GuiDraw
 import codechicken.lib.packet.PacketCustom
-import codechicken.lib.vec.BlockCoord
 import cpw.mods.fml.relauncher.{Side, SideOnly}
 import mrtjp.core.color.Colors
 import mrtjp.core.gui._
@@ -286,7 +285,6 @@ class GuiRequester(pipe: IWorldRequester) extends NodeGui(256, 192) {
         TransportationSPH.channel,
         TransportationSPH.gui_Request_submit
       )
-      packet.writeCoord(new BlockCoord(pipe.getContainer.tile))
       packet.writeBoolean(pull.state)
       packet.writeBoolean(craft.state)
       packet.writeBoolean(partials.state)
@@ -300,7 +298,6 @@ class GuiRequester(pipe: IWorldRequester) extends NodeGui(256, 192) {
       TransportationSPH.channel,
       TransportationSPH.gui_Request_listRefresh
     )
-    packet.writeCoord(new BlockCoord(pipe.getContainer.tile))
     packet.writeBoolean(pull.state)
     packet.writeBoolean(craft.state)
     packet.sendToServer()
@@ -414,7 +411,6 @@ class GuiFirewallPipe(pipe: RoutedFirewallPipe, c: Container)
       TransportationCPH.channel,
       TransportationCPH.gui_FirewallPipe_action
     )
-      .writeCoord(new BlockCoord(pipe.tile))
       .writeByte(id)
       .sendToServer()
   }

@@ -215,8 +215,9 @@ trait TChipFilter extends RoutingChip {
     metaMatch = tag.getBoolean("mm")
     nbtMatch = tag.getBoolean("nbtm")
     oreMatch = tag.getBoolean("om")
-    damageGroupMode = tag.getByte("grp")
-    hideMode = tag.getByte("hide")
+    damageGroupMode =
+      Math.max(0, Math.min(grpPerc.size - 1, tag.getByte("grp")))
+    hideMode = Math.max(0, Math.min(hide.size - 1, tag.getByte("hide")))
     super.load(tag)
   }
 
@@ -292,7 +293,8 @@ trait TChipPriority extends RoutingChip {
   }
 
   abstract override def load(tag: NBTTagCompound) {
-    preference = tag.getInteger("pref")
+    preference =
+      Math.max(-prefScale, Math.min(prefScale, tag.getInteger("pref")))
     super.load(tag)
   }
 
@@ -313,7 +315,7 @@ trait TChipOrientation extends RoutingChip {
   }
 
   abstract override def load(tag: NBTTagCompound) {
-    extractOrient = tag.getInteger("orient")
+    extractOrient = Math.max(-1, Math.min(5, tag.getInteger("orient")))
     super.load(tag)
   }
 
@@ -377,7 +379,10 @@ trait TChipStock extends RoutingChip {
     }
     requestMode =
       if (tag.getBoolean("mode")) WHEN_EMPTY // Legacy compatibility
-      else RequestMode(tag.getByte("rmode"))
+      else
+        RequestMode(
+          Math.max(0, Math.min(RequestMode.maxId - 1, tag.getByte("rmode")))
+        )
     super.load(tag)
   }
 
@@ -456,8 +461,11 @@ trait TChipMatchMatrix extends RoutingChip {
 
   abstract override def load(tag: NBTTagCompound) {
     super.load(tag)
-    if (tag.hasKey("matchData")) // TODO Legacy
-      matchData = tag.getIntArray("matchData")
+    val data = tag.getIntArray("matchData") // Empty on legacy chips
+    if (
+      data.length == matchData.length &&
+      data.forall(d => d >= 0 && (d >> 3) < grpPerc.size)
+    ) matchData = data
   }
 
   def createEqualityFor(i: Int) = {
@@ -491,6 +499,9 @@ trait TChipCrafter extends RoutingChip {
         s.stackSize &= 0xff
     }
     extMatrix.loadInv(tag)
+    for (i <- 0 until extMatrix.getSizeInventory)
+      if (!extMatrix.isItemValidForSlot(i, extMatrix.getStackInSlot(i)))
+        extMatrix.setInventorySlotContents(i, null)
   }
 
   def getAmountForIngredient(item: ItemKey) = {
@@ -547,7 +558,9 @@ trait TChipCrafterExtension extends RoutingChip {
   }
 
   override def load(tag: NBTTagCompound) {
-    id = UUID.fromString(tag.getString("extid"))
+    id =
+      try UUID.fromString(tag.getString("extid"))
+      catch { case _: IllegalArgumentException => UUID.randomUUID() }
   }
 
   def randomizeUUID() {

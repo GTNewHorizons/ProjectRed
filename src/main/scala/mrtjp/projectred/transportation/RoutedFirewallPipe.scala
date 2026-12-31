@@ -4,6 +4,7 @@ import codechicken.lib.data.{MCDataInput, MCDataOutput}
 import mrtjp.core.gui.{GuiLib, NodeContainer, Slot3}
 import mrtjp.core.inventory.SimpleInventory
 import mrtjp.core.item.ItemKey
+import mrtjp.projectred.core.libmc.PRLib
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.item.ItemStack
 import net.minecraft.nbt.NBTTagCompound
@@ -73,6 +74,7 @@ class RoutedFirewallPipe extends AbstractNetPipe with TNetworkPipe {
 
   private def openGui(player: EntityPlayer) {
     if (world.isRemote) return
+    PRLib.setOpenedPart(player, this)
     GuiFirewallPipe.open(
       player,
       createContainer(player),

@@ -6,6 +6,7 @@ import cpw.mods.fml.common.event.{
   FMLPostInitializationEvent,
   FMLPreInitializationEvent
 }
+import mrtjp.projectred.core.Configurator
 import mrtjp.projectred.expansion._
 import net.minecraft.creativetab.CreativeTabs
 import net.minecraft.item.ItemStack
@@ -20,6 +21,8 @@ import net.minecraft.item.ItemStack
   version = ProjectRedCore.VERSION
 )
 object ProjectRedExpansion {
+
+  def isEnabled = Configurator.module_Expansion
 
   /** Blocks * */
   var machine1: BlockMachine = null // machines
@@ -39,10 +42,12 @@ object ProjectRedExpansion {
   /** Parts * */
   var itemSolar: ItemSolarPanel = null
 
-  val tabExpansion = new CreativeTabs("expansion") {
-    override def getIconItemStack = new ItemStack(machine2, 1, 0)
-    override def getTabIconItem = getIconItemStack.getItem
-  }
+  val tabExpansion: CreativeTabs =
+    if (isEnabled) new CreativeTabs("expansion") {
+      override def getIconItemStack = new ItemStack(machine2, 1, 0)
+      override def getTabIconItem = getIconItemStack.getItem
+    }
+    else null
 
   @Mod.EventHandler
   def preInit(event: FMLPreInitializationEvent) {
@@ -52,11 +57,13 @@ object ProjectRedExpansion {
 
   @Mod.EventHandler
   def init(event: FMLInitializationEvent) {
-    ExpansionProxy.init()
+    if (isEnabled)
+      ExpansionProxy.init()
   }
 
   @Mod.EventHandler
   def postInit(event: FMLPostInitializationEvent) {
-    ExpansionProxy.postinit()
+    if (isEnabled)
+      ExpansionProxy.postinit()
   }
 }

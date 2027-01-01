@@ -84,6 +84,7 @@ object Configurator extends ModConfig("ProjRed|Core") {
   var compat_MFRDeepStorage = true
   var compat_StorageDrawers = true
   var module_Exploration = true
+  var module_Expansion = true
   var module_Fabrication = true
 
   override def getFileName = "ProjectRed"
@@ -284,12 +285,17 @@ object Configurator extends ModConfig("ProjRed|Core") {
     )
     val modules = new BaseCategory(
       "Modules",
-      "Contains settings to disable entire modules. Currently only Exploration and Fabrication can be disabled at this time."
+      "Contains settings to disable entire modules. Currently only Exploration and Expansion can be disabled at this time."
     )
     module_Exploration = modules.put(
       "Exploration Module",
       module_Exploration,
       "Enable Exploration Module."
+    )
+    module_Expansion = modules.put(
+      "Expansion Module",
+      module_Expansion,
+      "Enable Expansion Module."
     )
 
   }

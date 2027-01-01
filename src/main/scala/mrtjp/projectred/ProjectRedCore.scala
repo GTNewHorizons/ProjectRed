@@ -27,6 +27,9 @@ object ProjectRedCore {
   val log = LogManager.getFormatterLogger("ProjRed|Core")
   final val VERSION = Tags.VERSION
 
+  // Loaded on construction, modules need it to decide if they add a creative tab
+  Configurator.loadConfig()
+
   /** Items * */
   var itemPart: ItemPart = null
   var itemDrawPlate: ItemDrawPlate = null
@@ -43,7 +46,6 @@ object ProjectRedCore {
 
   @Mod.EventHandler
   def preInit(event: FMLPreInitializationEvent) {
-    Configurator.loadConfig()
     CoreProxy.versionCheck()
     CoreProxy.preinit()
   }

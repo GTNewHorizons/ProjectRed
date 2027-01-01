@@ -102,6 +102,9 @@ object RenderHalo {
 
   @SubscribeEvent
   def onRenderWorldLast(event: RenderWorldLastEvent) {
+    updateBatch(Minecraft.getMinecraft.theWorld)
+    if (lightCount == 0 && batchVerts == 0) return
+
     val entity = Minecraft.getMinecraft.renderViewEntity
     frustum.setPosition(
       entity.posX - (entity.posX - entity.lastTickPosX) * event.partialTicks,
@@ -109,7 +112,6 @@ object RenderHalo {
       entity.posZ - (entity.posZ - entity.lastTickPosZ) * event.partialTicks
     )
     val visible = compactVisible()
-    val world = Minecraft.getMinecraft.theWorld
 
     glPushMatrix()
 
@@ -131,34 +133,35 @@ object RenderHalo {
     }
     lightCount = 0
 
-    if (world != null) {
-      val entity = Minecraft.getMinecraft.renderViewEntity
-      val ver = BlockLamp.cacheVersion(world)
-      val dx = entity.posX - anchorX
-      val dy = entity.posY - anchorY
-      val dz = entity.posZ - anchorZ
-      if (
-        (world ne batchWorld) || ver != batchVersion ||
-        dx * dx + dy * dy + dz * dz > 1073741824.0d
-      ) {
-        rebuildBatch(world)
-        batchWorld = world
-        batchVersion = ver
-      }
-      if (batchVerts > 0) {
-        glPushMatrix()
-        glTranslated(
-          anchorX - entity.posX,
-          anchorY - entity.posY,
-          anchorZ - entity.posZ
-        )
-        drawBatch()
-        glPopMatrix()
-      }
+    if (batchVerts > 0) {
+      glPushMatrix()
+      glTranslated(
+        anchorX - entity.posX,
+        anchorY - entity.posY,
+        anchorZ - entity.posZ
+      )
+      drawBatch()
+      glPopMatrix()
     }
 
     restoreRenderState()
     glPopMatrix()
+  }
+
+  private def updateBatch(world: World) {
+    val entity = Minecraft.getMinecraft.renderViewEntity
+    val ver = BlockLamp.cacheVersion(world)
+    val dx = entity.posX - anchorX
+    val dy = entity.posY - anchorY
+    val dz = entity.posZ - anchorZ
+    if (
+      (world ne batchWorld) || ver != batchVersion ||
+      dx * dx + dy * dy + dz * dz > 1073741824.0d
+    ) {
+      rebuildBatch(world)
+      batchWorld = world
+      batchVersion = ver
+    }
   }
 
   def prepareRenderState() {

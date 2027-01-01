@@ -79,6 +79,8 @@ public class ParticleManagement {
     }
 
     private void render(float partialTicks) {
+        if (particles.isEmpty()) return;
+
         Minecraft.getMinecraft().mcProfiler.startSection(name + "-render");
 
         EntityLivingBase player = Minecraft.getMinecraft().renderViewEntity;

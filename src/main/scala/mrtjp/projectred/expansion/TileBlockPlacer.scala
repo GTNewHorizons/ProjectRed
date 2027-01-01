@@ -119,12 +119,12 @@ class TileBlockPlacer
       copyInvToPlayer()
       for (i <- 0 until 9) {
         val stack = getStackInSlot(i)
-        if (stack != null && tryUseItem(stack, upos.x, upos.y, upos.z, i)) {
+        if (
+          stack != null && stack.stackSize > 0 &&
+          tryUseItem(stack, upos.x, upos.y, upos.z, i)
+        ) {
           if (fakePlayer.isUsingItem) fakePlayer.stopUsingItem()
           copyInvFromPlayer()
-          val newStack = getStackInSlot(i)
-          if (newStack != null && newStack.stackSize == 0)
-            setInventorySlotContents(i, null)
           return
         }
       }
@@ -143,18 +143,28 @@ class TileBlockPlacer
   }
 
   def copyInvFromPlayer() {
-    for (i <- 0 until 9)
-      setInventorySlotContents(i, fakePlayer.inventory.getStackInSlot(i))
+    for (i <- 0 until 9) {
+      val stack = fakePlayer.inventory.getStackInSlot(i)
+      setInventorySlotContents(
+        i,
+        if (stack != null && stack.stackSize > 0) stack else null
+      )
+    }
   }
 
   def tryUseItem(stack: ItemStack, x: Int, y: Int, z: Int, slot: Int) = {
     fakePlayer.inventory.currentItem = slot
 
+    // Check the stack itself after every step, not only the returned result.
+    val size = stack.stackSize
+    def used = stack.stackSize != size ||
+      fakePlayer.inventory.getStackInSlot(slot) != stack
+
     try {
-      tryRightClick(stack, x, y, z, slot) ||
-      tryEntityClick(stack, x, y, z)
+      tryRightClick(stack, x, y, z, slot, used) ||
+      tryEntityClick(stack, x, y, z, used)
     } catch {
-      case e: Throwable => false
+      case e: Throwable => used
     }
   }
 
@@ -163,7 +173,8 @@ class TileBlockPlacer
       x: Int,
       y: Int,
       z: Int,
-      slot: Int
+      slot: Int,
+      used: => Boolean
   ): Boolean = {
     val event = ForgeEventFactory.onPlayerInteract(
       fakePlayer,
@@ -174,6 +185,7 @@ class TileBlockPlacer
       1,
       world
     )
+    if (used) return true
     if (event.isCanceled) return false
 
     if (
@@ -188,7 +200,7 @@ class TileBlockPlacer
         0.5f,
         0.5f,
         0.5f
-      )
+      ) || used
     ) return true
 
     if (stack.getItem.isInstanceOf[ItemBlock]) {
@@ -203,7 +215,7 @@ class TileBlockPlacer
           0.5f,
           0.5f,
           0.5f
-        )
+        ) || used
       ) return true
     } else {
       if (
@@ -218,7 +230,7 @@ class TileBlockPlacer
           0.5f,
           0.5f,
           0.5f
-        )
+        ) || used
       ) return true
       if (
         stack.getItem.onItemUse(
@@ -232,7 +244,7 @@ class TileBlockPlacer
           0.5f,
           0.5f,
           0.5f
-        )
+        ) || used
       ) return true
     }
 
@@ -243,27 +255,30 @@ class TileBlockPlacer
       return true
     }
 
-    false
+    used
   }
 
-  def tryEntityClick(stack: ItemStack, x: Int, y: Int, z: Int): Boolean = {
+  def tryEntityClick(
+      stack: ItemStack,
+      x: Int,
+      y: Int,
+      z: Int,
+      used: => Boolean
+  ): Boolean = {
     val start = position.toVector3Centered
     val end = start.copy.add(
       new Vector3(BlockCoord.sideOffsets(side ^ 1)).multiply(2.5)
     )
     val e = traceEntityHits(start, end)
-    e != null && useOnEntity(stack, e)
+    e != null && useOnEntity(stack, e, used)
   }
 
-  def useOnEntity(stack: ItemStack, e: Entity): Boolean = {
-    if (e.interactFirst(fakePlayer)) return true
+  def useOnEntity(stack: ItemStack, e: Entity, used: => Boolean): Boolean = {
+    if (e.interactFirst(fakePlayer) || used) return true
 
-    if (e.isInstanceOf[EntityLivingBase]) {
-      val oldS = stack.stackSize
+    if (e.isInstanceOf[EntityLivingBase])
       stack.interactWithEntity(fakePlayer, e.asInstanceOf[EntityLivingBase])
-      if (stack.stackSize != oldS) return true
-    }
-    false
+    used
   }
 
   def traceEntityHits(start: Vector3, end: Vector3) = {

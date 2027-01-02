@@ -25,6 +25,7 @@ object RenderHalo {
   private val haloAlpha = 128 / 255.0f
   private val frustum = new Frustrum
   private val cullBox = AxisAlignedBB.getBoundingBox(0, 0, 0, 0, 0, 0)
+  private val black = BufferUtils.createFloatBuffer(4)
   private val lampHaloBox = Cuboid6.full.copy.expand(0.05d)
 
   private val haloFaceVerts = {
@@ -122,6 +123,10 @@ object RenderHalo {
     )
 
     prepareRenderState()
+    // Halos are additive: black fog fades them out, the real fog color would leave a glow
+    glPushAttrib(GL_FOG_BIT)
+    glEnable(GL_FOG)
+    glFog(GL_FOG_COLOR, black)
 
     var i = 0
     while (i < lightCount) {
@@ -158,6 +163,7 @@ object RenderHalo {
     }
 
     restoreRenderState()
+    glPopAttrib()
     glPopMatrix()
   }
 

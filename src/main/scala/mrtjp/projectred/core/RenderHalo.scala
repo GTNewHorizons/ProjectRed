@@ -123,7 +123,7 @@ object RenderHalo {
     )
 
     prepareRenderState()
-    // Halos are additive, so they fade toward black instead of the fog color
+    // Halos are additive: black fog fades them out, the real fog color would leave a glow
     glPushAttrib(GL_FOG_BIT)
     glEnable(GL_FOG)
     glFog(GL_FOG_COLOR, black)
